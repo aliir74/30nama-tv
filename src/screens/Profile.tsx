@@ -23,7 +23,7 @@ export function Profile({ active }: { active: boolean }) {
   const logout = () =>
     api
       .logout()
-      .catch((e) => log('logout', false, e))
+      .catch((e: unknown) => log('logout', false, e))
       .finally(() => {
         session.clear()
         // A reload drops every cached query and lands on the QR screen.
@@ -115,7 +115,7 @@ export function Profile({ active }: { active: boolean }) {
 }
 
 function SettingRow<K extends keyof Settings>({ name, title, value, options }: { name: K; title: string; value: Settings[K]; options: Option<K>[] }) {
-  const { ref, focusKey } = useFocusable({ focusKey: `settings-${name}`, saveLastFocusedChild: true })
+  const { ref, focusKey } = useFocusable<object, HTMLElement>({ focusKey: `settings-${name}`, saveLastFocusedChild: true })
   return (
     <FocusContext.Provider value={focusKey}>
       <section ref={ref} className="setting">

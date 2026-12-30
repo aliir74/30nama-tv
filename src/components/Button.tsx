@@ -17,7 +17,7 @@ export function Button({
   variant?: 'primary' | 'ghost'
   className?: string
 }) {
-  const { ref, focused } = useFocusable({
+  const { ref, focused } = useFocusable<object, HTMLDivElement>({
     focusKey,
     onEnterPress: onPress,
     // Pages clip overflow, so a focused button brings itself on screen.

@@ -4,7 +4,7 @@ import type { Page, Title } from '../api/types'
 import { Button } from '../components/Button'
 import { Grid } from '../components/Grid'
 import { Screen } from '../components/Screen'
-import { useStack, type ListSource } from '../nav/stack'
+import { useStack, type ListSource } from '../nav/useStack'
 
 // Only these two orders change the result on v2; "imdb" and "date" fall back to relevance.
 type Order = 'relevant' | 'year'

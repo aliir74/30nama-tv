@@ -6,7 +6,7 @@ import { Button } from '../components/Button'
 import { Row } from '../components/Row'
 import { Screen } from '../components/Screen'
 import { SideMenu } from '../components/SideMenu'
-import { useStack } from '../nav/stack'
+import { useStack } from '../nav/useStack'
 
 export function Home({ active }: { active: boolean }) {
   const { push } = useStack()

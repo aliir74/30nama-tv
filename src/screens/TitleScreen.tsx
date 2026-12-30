@@ -2,13 +2,12 @@ import { FocusContext, useFocusable } from '@noriginmedia/norigin-spatial-naviga
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { api } from '../api/endpoints'
+import { streamQuery } from '../api/queries'
 import { coverOf, isLatin, nameOf, posterOf, type MyLists, type Person, type StreamItem } from '../api/types'
 import { Button } from '../components/Button'
 import { Screen } from '../components/Screen'
 import { log } from '../lib/log'
-import { useStack } from '../nav/stack'
-
-export const streamQuery = (id: number) => ({ queryKey: ['stream', id], queryFn: () => api.stream(id), staleTime: 10 * 60_000 })
+import { useStack } from '../nav/useStack'
 
 export function TitleScreen({ id, active }: { id: number; active: boolean }) {
   const { push } = useStack()
@@ -46,7 +45,7 @@ export function TitleScreen({ id, active }: { id: number; active: boolean }) {
     api
       .toggleList(g, id)
       .then((r) => log(`list ${g}`, r.success, r.msg))
-      .catch((e) => log(`list ${g}`, false, e))
+      .catch((e: unknown) => log(`list ${g}`, false, e))
       .finally(() => {
         qc.invalidateQueries({ queryKey: ['mylists'] })
         qc.invalidateQueries({ queryKey: ['mylist', g] })
@@ -138,7 +137,7 @@ function Episodes({
   currentFile?: number
   onPlay: (fileId: number) => void
 }) {
-  const { ref, focusKey } = useFocusable({ saveLastFocusedChild: true })
+  const { ref, focusKey } = useFocusable<object, HTMLElement>({ saveLastFocusedChild: true })
   return (
     <FocusContext.Provider value={focusKey}>
       <section ref={ref} className="episodes">
@@ -160,7 +159,7 @@ function Episodes({
 }
 
 function Episode({ item, current, onPlay }: { item: StreamItem; current: boolean; onPlay: (fileId: number) => void }) {
-  const { ref, focused } = useFocusable({
+  const { ref, focused } = useFocusable<object, HTMLDivElement>({
     onEnterPress: () => onPlay(item.info.file_id),
     onFocus: () => ref.current?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }),
   })

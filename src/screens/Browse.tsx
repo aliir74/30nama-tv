@@ -5,7 +5,7 @@ import type { MenuItem } from '../api/types'
 import { Button } from '../components/Button'
 import { Screen } from '../components/Screen'
 import { SideMenu } from '../components/SideMenu'
-import { useStack } from '../nav/stack'
+import { useStack } from '../nav/useStack'
 
 // Categories that never stream are left out; this app only plays.
 const HIDDEN = ['coming-soon']
@@ -41,7 +41,7 @@ export function Browse({ active }: { active: boolean }) {
 }
 
 function Tiles({ title, items, onOpen, wide }: { title: string; items: MenuItem[]; onOpen: (m: MenuItem) => void; wide?: boolean }) {
-  const { ref, focusKey } = useFocusable({ saveLastFocusedChild: true })
+  const { ref, focusKey } = useFocusable<object, HTMLElement>({ saveLastFocusedChild: true })
   return (
     <FocusContext.Provider value={focusKey}>
       <section ref={ref} className="tiles-section">
@@ -57,7 +57,7 @@ function Tiles({ title, items, onOpen, wide }: { title: string; items: MenuItem[
 }
 
 function Tile({ item, onOpen }: { item: MenuItem; onOpen: (m: MenuItem) => void }) {
-  const { ref, focused } = useFocusable({
+  const { ref, focused } = useFocusable<object, HTMLDivElement>({
     onEnterPress: () => onOpen(item),
     onFocus: () => ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
   })

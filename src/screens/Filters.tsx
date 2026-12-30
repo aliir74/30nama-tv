@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { api } from '../api/endpoints'
 import { Button } from '../components/Button'
 import { Screen } from '../components/Screen'
-import { useStack } from '../nav/stack'
+import { useStack } from '../nav/useStack'
 
 type Choice = { label: string; value: string | number }
 type Decade = { label: string; min: number; max: number }
@@ -28,7 +28,7 @@ export function Filters({ active }: { active: boolean }) {
   const [genres, setGenres] = useState<string[]>([])
   const [countries, setCountries] = useState<string[]>([])
   const [rate, setRate] = useState<number | null>(null)
-  const [decade, setDecade] = useState<Decade | null>(null)
+  const [decade, setDecade] = useState<Decade>()
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
   const reset = () => {
@@ -36,7 +36,7 @@ export function Filters({ active }: { active: boolean }) {
     setGenres([])
     setCountries([])
     setRate(null)
-    setDecade(null)
+    setDecade(undefined)
   }
   const show = () => {
     // Only streamable titles: the TV app cannot download.
@@ -81,7 +81,7 @@ export function Filters({ active }: { active: boolean }) {
                 title="سال ساخت"
                 choices={DECADES.map((x) => ({ label: x.label, value: x.min }))}
                 isOn={(v) => decade?.min === v}
-                onPick={(v) => setDecade(decade?.min === v ? null : (DECADES.find((x) => x.min === v) ?? null))}
+                onPick={(v) => setDecade(decade?.min === v ? undefined : DECADES.find((x) => x.min === v))}
               />
               <ChoiceRow
                 title="کشور"
@@ -108,7 +108,7 @@ function ChoiceRow({
   isOn: (v: string | number) => boolean
   onPick: (v: string | number) => void
 }) {
-  const { ref, focusKey } = useFocusable({ saveLastFocusedChild: true })
+  const { ref, focusKey } = useFocusable<object, HTMLElement>({ saveLastFocusedChild: true })
   return (
     <FocusContext.Provider value={focusKey}>
       <section ref={ref} className="choice-row">
@@ -124,7 +124,10 @@ function ChoiceRow({
 }
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  const { ref, focused } = useFocusable({ onEnterPress: onPress, onFocus: () => ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) })
+  const { ref, focused } = useFocusable<object, HTMLDivElement>({
+    onEnterPress: onPress,
+    onFocus: () => ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+  })
   return (
     <div ref={ref} className={`chip ${on ? 'on' : ''} ${focused ? 'focused' : ''}`} onClick={onPress}>
       {on && '✓ '}

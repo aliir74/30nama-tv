@@ -3,7 +3,7 @@ import { memo, useCallback, useRef } from 'react'
 import { isLatin, nameOf, posterOf, type Title } from '../api/types'
 
 export function Row({ title, items, onOpen, focusKey }: { title: string; items: Title[]; onOpen: (t: Title) => void; focusKey?: string }) {
-  const { ref, focusKey: key } = useFocusable({ focusKey, saveLastFocusedChild: true })
+  const { ref, focusKey: key } = useFocusable<object, HTMLElement | null>({ focusKey, saveLastFocusedChild: true })
   const rowRef = useRef<HTMLElement | null>(null)
 
   const onCardFocus = useCallback((el: HTMLElement) => {
@@ -35,7 +35,7 @@ export function Row({ title, items, onOpen, focusKey }: { title: string; items: 
 
 // Memoised: a row re-renders when focus enters or leaves it, and its cards need not follow.
 export const Card = memo(function Card({ title, onOpen, onFocusEl }: { title: Title; onOpen: (t: Title) => void; onFocusEl: (el: HTMLElement) => void }) {
-  const { ref, focused } = useFocusable({
+  const { ref, focused } = useFocusable<object, HTMLDivElement>({
     onEnterPress: () => onOpen(title),
     onFocus: () => ref.current && onFocusEl(ref.current),
   })

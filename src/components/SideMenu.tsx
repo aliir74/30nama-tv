@@ -2,7 +2,7 @@ import { FocusContext, useFocusable } from '@noriginmedia/norigin-spatial-naviga
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { api } from '../api/endpoints'
-import { useStack, type Section } from '../nav/stack'
+import { useStack, type Section } from '../nav/useStack'
 
 const icon = (d: ReactNode) => (
   <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -59,7 +59,11 @@ const items: { section: Section; label: string; icon: ReactNode }[] = [
 
 // A rail on the right (start) edge of every top-level screen; it widens to show labels while focused.
 export function SideMenu({ current }: { current: Section }) {
-  const { ref, focusKey, hasFocusedChild } = useFocusable({ focusKey: `menu-${current}`, trackChildren: true, saveLastFocusedChild: false })
+  const { ref, focusKey, hasFocusedChild } = useFocusable<object, HTMLElement>({
+    focusKey: `menu-${current}`,
+    trackChildren: true,
+    saveLastFocusedChild: false,
+  })
   const unread = useQuery({ queryKey: ['notifications', 1], queryFn: () => api.notifications(1), staleTime: 10 * 60_000 })
   const badge = unread.data?.total_unread ?? 0
   return (
@@ -93,7 +97,7 @@ function MenuItem({
     if (!active) navigate(section)
   }
   // Screens below the top stay mounted, so keys are scoped by the screen that owns the menu.
-  const { ref, focused } = useFocusable({ focusKey: `menu-${owner}-${section}`, onEnterPress: go })
+  const { ref, focused } = useFocusable<object, HTMLDivElement>({ focusKey: `menu-${owner}-${section}`, onEnterPress: go })
   return (
     <div ref={ref} className={`rail-item ${focused ? 'focused' : ''} ${active ? 'active' : ''}`} onClick={go}>
       <span className="rail-icon">

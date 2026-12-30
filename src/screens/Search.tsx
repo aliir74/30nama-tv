@@ -5,7 +5,7 @@ import { Grid } from '../components/Grid'
 import { Keyboard } from '../components/Keyboard'
 import { Screen } from '../components/Screen'
 import { SideMenu } from '../components/SideMenu'
-import { useStack } from '../nav/stack'
+import { useStack } from '../nav/useStack'
 
 const DEBOUNCE_MS = 450
 // The server answers shorter queries with "search cannot be empty".

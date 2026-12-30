@@ -8,7 +8,7 @@ import { Screen } from '../components/Screen'
 import { Sheet } from '../components/Sheet'
 import { SideMenu } from '../components/SideMenu'
 import { log } from '../lib/log'
-import { useStack } from '../nav/stack'
+import { useStack } from '../nav/useStack'
 
 type Tab = 'watchlist' | 'favorite' | 'continue'
 
@@ -37,7 +37,7 @@ export function MyList({ active }: { active: boolean }) {
     api
       .dismissContinue(t.id)
       .then((r) => log('continue_watching_dismiss', r.success, t.id))
-      .catch((e) => log('continue_watching_dismiss', false, e))
+      .catch((e: unknown) => log('continue_watching_dismiss', false, e))
       .finally(() => {
         qc.invalidateQueries({ queryKey: ['continue_watching'] })
         qc.invalidateQueries({ queryKey: ['mylist', 'continue'] })
