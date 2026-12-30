@@ -175,13 +175,18 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
   const subUrl = subLang !== 'off' ? item?.file.subtitle?.[subLang] : undefined
   useEffect(() => {
     if (!subUrl) return
+    let cancelled = false
     loadCues(subUrl)
       .then((c) => {
+        if (cancelled) return
         setLoadedCues({ url: subUrl, cues: c })
         log(`subtitle ${subLang}`, true, `${c.length} cues`)
       })
       .catch((e: unknown) => log(`subtitle ${subLang}`, false, e))
-  }, [subUrl, subLang])
+    return () => {
+      cancelled = true
+    }
+  }, [subUrl, subLang, item])
   // Cues belong to one file; another language or episode shows none until its own arrive.
   const cues = subUrl && loadedCues.url === subUrl ? loadedCues.cues : NO_CUES
 

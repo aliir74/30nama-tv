@@ -191,6 +191,27 @@ describe('subtitles', () => {
   const text = '1\n00:00:01 --> 00:00:03\nHello\nthere'
   const withSubtitles = [file(1, { file: { subtitle: { fa: 'https://media.test/fa', en: 'https://media.test/en' } } })]
 
+  it('keeps the current subtitles when the previous download finishes last', async () => {
+    settings.set({ subLang: 'off' })
+    const { to } = await open({ hls: withSubtitles })
+    let finish!: (response: Response) => void
+    const delayed = new Promise<Response>((resolve) => {
+      finish = resolve
+    })
+    const fetchSub = vi.fn((url: string) => (url.endsWith('/fa') ? delayed : Promise.resolve(new Response(text))))
+    vi.stubGlobal('fetch', fetchSub)
+    settings.set({ subLang: 'fa' })
+    await flush(1)
+    expect(fetchSub).toHaveBeenCalledWith('https://media.test/fa')
+    settings.set({ subLang: 'en' })
+    await flush(5)
+    await to(2)
+    expect(document.querySelector('.subtitle')?.textContent).toBe('Hellothere')
+    finish(new Response(text.replace('Hello', 'Late')))
+    await flush(5)
+    expect(document.querySelector('.subtitle')?.textContent).toBe('Hellothere')
+  })
+
   it('shows the cue at the right time and drops it when the language changes', async () => {
     const { to } = await open({ hls: withSubtitles })
     expect(lastLog()).toMatchObject({ step: 'subtitle fa', ok: false })
