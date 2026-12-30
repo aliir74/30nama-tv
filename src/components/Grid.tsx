@@ -5,7 +5,16 @@ import type { Page, Title } from '../api/types'
 import { Card } from './Row'
 
 // A paged poster grid. The next page loads when focus reaches the last row.
-export function Grid({ queryKey, fetchPage, onOpen, columns = 6, focusKey, empty = 'چیزی پیدا نشد', enabled = true, autoFocus = false }: {
+export function Grid({
+  queryKey,
+  fetchPage,
+  onOpen,
+  columns = 6,
+  focusKey,
+  empty = 'چیزی پیدا نشد',
+  enabled = true,
+  autoFocus = false,
+}: {
   queryKey: QueryKey
   fetchPage: (page: number) => Promise<Page>
   onOpen: (t: Title) => void

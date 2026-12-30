@@ -53,26 +53,46 @@ export function Profile({ active }: { active: boolean }) {
             </div>
           )}
 
-          <SettingRow<'subLang'> name="subLang" title="زیرنویس پیش‌فرض" value={s.subLang} options={[
-            { value: 'fa', label: 'فارسی' },
-            { value: 'en', label: 'انگلیسی' },
-            { value: 'off', label: 'خاموش' },
-          ]} />
-          <SettingRow<'subSize'> name="subSize" title="اندازه زیرنویس" value={s.subSize} options={[
-            { value: 's', label: 'کوچک' },
-            { value: 'm', label: 'متوسط' },
-            { value: 'l', label: 'بزرگ' },
-          ]} />
-          <SettingRow<'audio'> name="audio" title="صدا" value={s.audio} options={[
-            { value: '2', label: 'استریو (۲ کاناله)' },
-            { value: '6', label: 'فراگیر ۵.۱ (۶ کاناله)' },
-          ]} />
-          <SettingRow<'quality'> name="quality" title="کیفیت تصویر" value={s.quality} options={[
-            { value: 0, label: 'خودکار' },
-            { value: 1080, label: '1080p' },
-            { value: 720, label: '720p' },
-            { value: 480, label: '480p' },
-          ]} />
+          <SettingRow<'subLang'>
+            name="subLang"
+            title="زیرنویس پیش‌فرض"
+            value={s.subLang}
+            options={[
+              { value: 'fa', label: 'فارسی' },
+              { value: 'en', label: 'انگلیسی' },
+              { value: 'off', label: 'خاموش' },
+            ]}
+          />
+          <SettingRow<'subSize'>
+            name="subSize"
+            title="اندازه زیرنویس"
+            value={s.subSize}
+            options={[
+              { value: 's', label: 'کوچک' },
+              { value: 'm', label: 'متوسط' },
+              { value: 'l', label: 'بزرگ' },
+            ]}
+          />
+          <SettingRow<'audio'>
+            name="audio"
+            title="صدا"
+            value={s.audio}
+            options={[
+              { value: '2', label: 'استریو (۲ کاناله)' },
+              { value: '6', label: 'فراگیر ۵.۱ (۶ کاناله)' },
+            ]}
+          />
+          <SettingRow<'quality'>
+            name="quality"
+            title="کیفیت تصویر"
+            value={s.quality}
+            options={[
+              { value: 0, label: 'خودکار' },
+              { value: 1080, label: '1080p' },
+              { value: 720, label: '720p' },
+              { value: 480, label: '480p' },
+            ]}
+          />
 
           <div className="actions">
             <Button onPress={() => setConfirm(true)}>خروج از حساب</Button>

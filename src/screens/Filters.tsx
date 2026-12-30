@@ -71,14 +71,24 @@ export function Filters({ active }: { active: boolean }) {
             <>
               <ChoiceRow title="نوع" choices={opts(d.type)} isOn={(v) => types.includes(String(v))} onPick={(v) => toggle(types, setTypes, String(v))} />
               <ChoiceRow title="ژانر" choices={opts(d.genre)} isOn={(v) => genres.includes(String(v))} onPick={(v) => toggle(genres, setGenres, String(v))} />
-              <ChoiceRow title="امتیاز IMDb" choices={opts(d.imdb_rate.slice(0, RATES))} isOn={(v) => rate === v} onPick={(v) => setRate(rate === v ? null : Number(v))} />
+              <ChoiceRow
+                title="امتیاز IMDb"
+                choices={opts(d.imdb_rate.slice(0, RATES))}
+                isOn={(v) => rate === v}
+                onPick={(v) => setRate(rate === v ? null : Number(v))}
+              />
               <ChoiceRow
                 title="سال ساخت"
                 choices={DECADES.map((x) => ({ label: x.label, value: x.min }))}
                 isOn={(v) => decade?.min === v}
-                onPick={(v) => setDecade(decade?.min === v ? null : DECADES.find((x) => x.min === v) ?? null)}
+                onPick={(v) => setDecade(decade?.min === v ? null : (DECADES.find((x) => x.min === v) ?? null))}
               />
-              <ChoiceRow title="کشور" choices={opts(d.country.slice(0, COUNTRIES))} isOn={(v) => countries.includes(String(v))} onPick={(v) => toggle(countries, setCountries, String(v))} />
+              <ChoiceRow
+                title="کشور"
+                choices={opts(d.country.slice(0, COUNTRIES))}
+                isOn={(v) => countries.includes(String(v))}
+                onPick={(v) => toggle(countries, setCountries, String(v))}
+              />
             </>
           )}
         </div>
@@ -87,7 +97,17 @@ export function Filters({ active }: { active: boolean }) {
   )
 }
 
-function ChoiceRow({ title, choices, isOn, onPick }: { title: string; choices: Choice[]; isOn: (v: string | number) => boolean; onPick: (v: string | number) => void }) {
+function ChoiceRow({
+  title,
+  choices,
+  isOn,
+  onPick,
+}: {
+  title: string
+  choices: Choice[]
+  isOn: (v: string | number) => boolean
+  onPick: (v: string | number) => void
+}) {
   const { ref, focusKey } = useFocusable({ saveLastFocusedChild: true })
   return (
     <FocusContext.Provider value={focusKey}>

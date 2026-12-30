@@ -46,8 +46,7 @@ export async function call<T>(action: string, form: Form = {}, opts: { retries?:
       const res = await fetch(API_BASE + action, { method: 'POST', headers, body })
       const text = await res.text()
       // Fire-and-forget actions such as `observer` answer 204 with no body.
-      if (res.status === 204 || (res.ok && !text.trim()))
-        return { status: res.status, success: true, error: false, msg: null, result: null as T }
+      if (res.status === 204 || (res.ok && !text.trim())) return { status: res.status, success: true, error: false, msg: null, result: null as T }
       // Cloudflare answers blocked clients with an HTML challenge page instead of JSON.
       if (text.trimStart().startsWith('<')) throw new ApiError('challenge', 'سرور سی‌نما درخواست را مسدود کرد', res.status)
       const json = JSON.parse(text) as Envelope<T>

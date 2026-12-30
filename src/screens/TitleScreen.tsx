@@ -67,7 +67,12 @@ export function TitleScreen({ id, active }: { id: number; active: boolean }) {
             <h1 className={isLatin(nameOf(t)) ? 'latin' : ''}>{nameOf(t)}</h1>
             {t.title.local && <h3 className="en latin">{t.title.english}</h3>}
             <div className="meta">
-              {!!t.info.year && <span>{t.info.year}{t.info.year_end ? `–${t.info.year_end}` : ''}</span>}
+              {!!t.info.year && (
+                <span>
+                  {t.info.year}
+                  {t.info.year_end ? `–${t.info.year_end}` : ''}
+                </span>
+              )}
               {!!t.info.time?.default && <span>{t.info.time.default} دقیقه</span>}
               {t.info.age && <span>{t.info.age}</span>}
               {!!t.score?.imdb?.score && <span className="imdb">IMDb {t.score.imdb.score}</span>}
@@ -77,7 +82,9 @@ export function TitleScreen({ id, active }: { id: number; active: boolean }) {
             {genres && <div className="genres">{genres}</div>}
             <p className="plot">{t.plot?.local || t.plot?.english}</p>
             {t.air?.next_episode_date?.j && (
-              <p className="air">{t.air.next_episode_caption}: {t.air.next_episode_date.j}</p>
+              <p className="air">
+                {t.air.next_episode_caption}: {t.air.next_episode_date.j}
+              </p>
             )}
             <div className="actions">
               {canStream ? (
@@ -112,21 +119,19 @@ export function TitleScreen({ id, active }: { id: number; active: boolean }) {
             )}
           </div>
         </div>
-        {seasons.size > 0 && (
-          <Episodes
-            seasons={seasons}
-            season={currentSeason}
-            onSeason={setSeason}
-            currentFile={resume?.file_id}
-            onPlay={play}
-          />
-        )}
+        {seasons.size > 0 && <Episodes seasons={seasons} season={currentSeason} onSeason={setSeason} currentFile={resume?.file_id} onPlay={play} />}
       </div>
     </Screen>
   )
 }
 
-function Episodes({ seasons, season, onSeason, currentFile, onPlay }: {
+function Episodes({
+  seasons,
+  season,
+  onSeason,
+  currentFile,
+  onPlay,
+}: {
   seasons: Map<number, StreamItem[]>
   season: number
   onSeason: (s: number) => void

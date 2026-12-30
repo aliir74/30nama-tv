@@ -36,7 +36,13 @@ export function Keyboard({ value, onChange, focusKey }: { value: string; onChang
         {LAYOUTS[layout].map((row, r) => (
           <div key={`${layout}-${r}`} className="kb-row">
             {row.map((c, i) => (
-              <Key key={c} focusKey={r === 0 && i === 0 ? `${focusKey}-first` : undefined} label={c === '‌' ? 'نیم‌فاصله' : c} wide={c === '‌'} onPress={() => type(c)} />
+              <Key
+                key={c}
+                focusKey={r === 0 && i === 0 ? `${focusKey}-first` : undefined}
+                label={c === '‌' ? 'نیم‌فاصله' : c}
+                wide={c === '‌'}
+                onPress={() => type(c)}
+              />
             ))}
           </div>
         ))}

@@ -101,9 +101,7 @@ function Gate() {
     return <p className="error center">{(user.error as Error).message}</p>
   if (!user.data) return <div className="spinner center" />
 
-  return (
-    <StackProvider root={ROOT} render={renderRoute} />
-  )
+  return <StackProvider root={ROOT} render={renderRoute} />
 }
 
 function DebugLog() {

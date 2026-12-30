@@ -1,7 +1,14 @@
 import { useFocusable } from '@noriginmedia/norigin-spatial-navigation'
 import type { ReactNode } from 'react'
 
-export function Button({ children, onPress, onFocus, focusKey, variant = 'ghost', className = '' }: {
+export function Button({
+  children,
+  onPress,
+  onFocus,
+  focusKey,
+  variant = 'ghost',
+  className = '',
+}: {
   children: ReactNode
   onPress: () => void
   // Replaces the default scroll-into-view when a screen needs its own scroll position.

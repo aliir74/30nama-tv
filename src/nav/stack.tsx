@@ -61,10 +61,7 @@ export function StackProvider({ root, render }: { root: Route; render: (r: Route
   }, [])
 
   const top = routes[routes.length - 1]
-  const value = useMemo(
-    () => ({ route: top, depth: routes.length, push, replace, back, navigate }),
-    [top, routes.length, push, replace, back, navigate],
-  )
+  const value = useMemo(() => ({ route: top, depth: routes.length, push, replace, back, navigate }), [top, routes.length, push, replace, back, navigate])
 
   return (
     <StackContext.Provider value={value}>

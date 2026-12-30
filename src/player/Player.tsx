@@ -260,7 +260,10 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
 
   useEffect(() => {
     // Like Netflix: the controls open on the seek bar, where OK pauses and Left/Right seek.
-    const episodeAt = Math.max(0, seasonItems.findIndex((i) => i.info.file_id === item?.info.file_id))
+    const episodeAt = Math.max(
+      0,
+      seasonItems.findIndex((i) => i.info.file_id === item?.info.file_id),
+    )
     const key = panel === 'main' ? 'pl-seek' : panel === 'episodes' ? `pl-episodes-${episodeAt}` : `pl-${panel}-0`
     if (controls && active) setTimeout(() => setFocus(key), 0)
   }, [controls, panel, active, seasonItems, item])
@@ -274,12 +277,12 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
         e.preventDefault()
         e.stopImmediatePropagation()
       }
-      if (is(e, 'PlayPause') || is(e, 'Play') || is(e, 'Pause')) return stop(), togglePlay(), showControls()
-      if (is(e, 'FastForward')) return stop(), nudge(1, 30)
-      if (is(e, 'Rewind')) return stop(), nudge(-1, 30)
-      if (is(e, 'NextTrack')) return stop(), playNext()
-      if (is(e, 'PrevTrack')) return stop(), playPrev()
-      if (is(e, 'Stop')) return stop(), back()
+      if (is(e, 'PlayPause') || is(e, 'Play') || is(e, 'Pause')) return (stop(), togglePlay(), showControls())
+      if (is(e, 'FastForward')) return (stop(), nudge(1, 30))
+      if (is(e, 'Rewind')) return (stop(), nudge(-1, 30))
+      if (is(e, 'NextTrack')) return (stop(), playNext())
+      if (is(e, 'PrevTrack')) return (stop(), playPrev())
+      if (is(e, 'Stop')) return (stop(), back())
       if (is(e, 'Back')) {
         stop()
         if (countdown !== null) setAutoCancelled(true)
@@ -362,11 +365,7 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
         {error && <p className="error center">خطای پخش: {error}</p>}
 
         {!controls && inIntro && countdown === null && <div className="prompt">OK: رد کردن تیتراژ</div>}
-        {countdown !== null && (
-          <div className="prompt">
-            قسمت بعد تا {countdown} ثانیه دیگر · OK: پخش · بازگشت: لغو
-          </div>
-        )}
+        {countdown !== null && <div className="prompt">قسمت بعد تا {countdown} ثانیه دیگر · OK: پخش · بازگشت: لغو</div>}
         {!controls && (peek || seekTo !== null) && (
           <div className="peek">
             <Timeline time={shown} duration={duration} pct={pct} />
@@ -375,7 +374,9 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
 
         {controls && paused && !buffering && (
           <div className="center-state" aria-hidden>
-            <svg viewBox="0 0 24 24" width="96" height="96" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+            <svg viewBox="0 0 24 24" width="96" height="96" fill="currentColor">
+              <path d="M8 5v14l11-7z" />
+            </svg>
           </div>
         )}
         {controls && (

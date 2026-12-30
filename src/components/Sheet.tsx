@@ -37,7 +37,9 @@ export function Sheet({ id, title, actions, onClose }: { id: string; title: stri
     <FocusContext.Provider value={focusKey}>
       <div className="sheet-backdrop">
         <div ref={ref} className="sheet">
-          <h2 dir="auto" className={isLatin(title) ? 'latin' : ''}>{title}</h2>
+          <h2 dir="auto" className={isLatin(title) ? 'latin' : ''}>
+            {title}
+          </h2>
           <div className="sheet-actions">
             {actions.map((a, i) => (
               <Button

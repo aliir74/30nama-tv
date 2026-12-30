@@ -10,7 +10,10 @@ function toSeconds(ts: string): number {
 // Parses WebVTT and SRT alike: both are blocks of "start --> end" followed by text lines.
 export function parseCues(raw: string): Cue[] {
   const cues: Cue[] = []
-  const blocks = raw.replace(/\r/g, '').replace(/^﻿/, '').split(/\n{2,}/)
+  const blocks = raw
+    .replace(/\r/g, '')
+    .replace(/^﻿/, '')
+    .split(/\n{2,}/)
   for (const block of blocks) {
     const lines = block.split('\n')
     const at = lines.findIndex((l) => l.includes('-->'))
