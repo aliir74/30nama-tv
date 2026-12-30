@@ -3,14 +3,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { OBSERVER_EVERY_S } from '../api/config'
 import { api } from '../api/endpoints'
+import { streamQuery } from '../api/queries'
 import { hms, nameOf, type StreamItem } from '../api/types'
 import { Button } from '../components/Button'
 import { Screen } from '../components/Screen'
 import { log } from '../lib/log'
 import { settings, useSettings } from '../lib/settings'
 import { is, setScreenSaver } from '../lib/tv'
-import { useStack } from '../nav/stack'
-import { streamQuery } from '../screens/TitleScreen'
+import { useStack } from '../nav/useStack'
 import { attach, type Engine, type Level } from './engine'
 import { cueAt, loadCues, type Cue } from './subtitles'
 
@@ -26,6 +26,7 @@ const PEEK_MS = 2500
 const AUTO_NEXT_S = 10
 // Without an "end" (credits) marker, the countdown starts this close to the end.
 const TAIL_S = 25
+const NO_CUES: Cue[] = []
 
 const clock = (s: number) => {
   if (!Number.isFinite(s)) return '--:--'
@@ -66,13 +67,23 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
   const [panel, setPanel] = useState<Panel>('main')
   const prefs = useSettings()
   const subLang = prefs.subLang
-  const [cues, setCues] = useState<Cue[]>([])
+  const [loadedCues, setLoadedCues] = useState<{ url?: string; cues: Cue[] }>({ cues: NO_CUES })
+  // A different file or resume point restarts the media below, so its error and spinner reset with it.
+  const resumePoint = stream.data?.continue_watching
+  const [source, setSource] = useState({ item, resumePoint })
+  if (source.item !== item || source.resumePoint !== resumePoint) {
+    setSource({ item, resumePoint })
+    setError(null)
+    setBuffering(true)
+  }
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const introStart = hms(item?.options.intro_start)
   const introEnd = hms(item?.options.intro_end)
   const creditsAt = hms(item?.options.end)
-  const inIntro = introEnd !== null && time >= (introStart ?? 0) && time < introEnd - 1
+  // Where "skip intro" jumps to, while the intro is playing.
+  const skipTo = introEnd !== null && time >= (introStart ?? 0) && time < introEnd - 1 ? introEnd : null
+  const inIntro = skipTo !== null
   const nearEnd = !!next && Number.isFinite(duration) && (creditsAt !== null ? time >= creditsAt : duration - time <= TAIL_S)
 
   // ---- seeking: presses accumulate, a bar previews the target, the jump lands on release ----
@@ -83,13 +94,13 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
   const peekTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const burst = useRef({ n: 0, at: 0, dir: 0 })
 
-  const commitSeek = useCallback(() => {
+  const commitSeek = useCallback((target: number) => {
     clearTimeout(seekTimer.current)
     const v = videoRef.current
-    if (v && seekRef.current !== null) {
-      v.currentTime = seekRef.current
+    if (v) {
+      v.currentTime = target
       // Show the new position now rather than after the next timeupdate.
-      setTime(seekRef.current)
+      setTime(target)
     }
     seekRef.current = null
     setSeekTo(null)
@@ -117,7 +128,7 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
       seekRef.current = target
       setSeekTo(target)
       clearTimeout(seekTimer.current)
-      seekTimer.current = setTimeout(commitSeek, SEEK_COMMIT_MS)
+      seekTimer.current = setTimeout(() => commitSeek(target), SEEK_COMMIT_MS)
       setPeek(true)
       clearTimeout(peekTimer.current)
       peekTimer.current = setTimeout(() => setPeek(false), PEEK_MS)
@@ -135,8 +146,6 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
     const video = videoRef.current
     const url = item?.file.m3u8[0]?.default
     if (!video || !url) return
-    setError(null)
-    setBuffering(true)
     log('stream', true, `file ${item.info.file_id}`)
     // Read once per file: a settings change applies from the next title, not mid-stream.
     const { audio, quality } = settings.get()
@@ -153,7 +162,7 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
       setLevels(engine.levels())
       setLevel(engine.currentLevel())
       setDuration(video.duration)
-      video.play().catch((e) => log('autoplay', false, e))
+      video.play().catch((e: unknown) => log('autoplay', false, e))
     }
     video.addEventListener('loadedmetadata', onMeta, { once: true })
     return () => {
@@ -163,17 +172,23 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
     }
   }, [item, stream.data?.continue_watching])
 
+  const subUrl = subLang !== 'off' ? item?.file.subtitle?.[subLang] : undefined
   useEffect(() => {
-    const url = subLang !== 'off' ? item?.file.subtitle?.[subLang] : undefined
-    setCues([])
-    if (!url) return
-    loadCues(url)
+    if (!subUrl) return
+    let cancelled = false
+    loadCues(subUrl)
       .then((c) => {
-        setCues(c)
+        if (cancelled) return
+        setLoadedCues({ url: subUrl, cues: c })
         log(`subtitle ${subLang}`, true, `${c.length} cues`)
       })
-      .catch((e) => log(`subtitle ${subLang}`, false, e))
-  }, [item, subLang])
+      .catch((e: unknown) => log(`subtitle ${subLang}`, false, e))
+    return () => {
+      cancelled = true
+    }
+  }, [subUrl, subLang, item])
+  // Cues belong to one file; another language or episode shows none until its own arrive.
+  const cues = subUrl && loadedCues.url === subUrl ? loadedCues.cues : NO_CUES
 
   // ---- progress reporting ------------------------------------------------------------------
   const lastReport = useRef(0)
@@ -185,14 +200,12 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
     api
       .observer(id, item.info.file_id, uid, Math.floor(video.currentTime), Math.floor(video.duration || 0), item.options.token)
       .then((r) => log('observer', r.success, Math.floor(video.currentTime)))
-      .catch((e) => log('observer', false, e))
+      .catch((e: unknown) => log('observer', false, e))
   }, [id, item, user.data?.user_id])
 
   useEffect(() => () => report(), [report])
 
-  const onTime = () => {
-    const video = videoRef.current
-    if (!video) return
+  const onTime = (video: HTMLVideoElement) => {
     setTime(video.currentTime)
     if (Math.abs(video.currentTime - lastReport.current) >= OBSERVER_EVERY_S) report()
     if (nearEnd && autoFrom === null) setAutoFrom(video.currentTime)
@@ -214,7 +227,7 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
   const togglePlay = useCallback(() => {
     const v = videoRef.current
     if (!v) return
-    if (v.paused) v.play().catch((e) => log('play', false, e))
+    if (v.paused) v.play().catch((e: unknown) => log('play', false, e))
     else v.pause()
   }, [])
 
@@ -254,13 +267,16 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
     }
   }, [])
 
-  const skipIntro = useCallback(() => {
-    if (introEnd !== null && videoRef.current) videoRef.current.currentTime = introEnd
-  }, [introEnd])
+  const skipIntro = useCallback((to: number) => {
+    if (videoRef.current) videoRef.current.currentTime = to
+  }, [])
 
   useEffect(() => {
     // Like Netflix: the controls open on the seek bar, where OK pauses and Left/Right seek.
-    const episodeAt = Math.max(0, seasonItems.findIndex((i) => i.info.file_id === item?.info.file_id))
+    const episodeAt = Math.max(
+      0,
+      seasonItems.findIndex((i) => i.info.file_id === item?.info.file_id),
+    )
     const key = panel === 'main' ? 'pl-seek' : panel === 'episodes' ? `pl-episodes-${episodeAt}` : `pl-${panel}-0`
     if (controls && active) setTimeout(() => setFocus(key), 0)
   }, [controls, panel, active, seasonItems, item])
@@ -274,12 +290,12 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
         e.preventDefault()
         e.stopImmediatePropagation()
       }
-      if (is(e, 'PlayPause') || is(e, 'Play') || is(e, 'Pause')) return stop(), togglePlay(), showControls()
-      if (is(e, 'FastForward')) return stop(), nudge(1, 30)
-      if (is(e, 'Rewind')) return stop(), nudge(-1, 30)
-      if (is(e, 'NextTrack')) return stop(), playNext()
-      if (is(e, 'PrevTrack')) return stop(), playPrev()
-      if (is(e, 'Stop')) return stop(), back()
+      if (is(e, 'PlayPause') || is(e, 'Play') || is(e, 'Pause')) return (stop(), togglePlay(), showControls())
+      if (is(e, 'FastForward')) return (stop(), nudge(1, 30))
+      if (is(e, 'Rewind')) return (stop(), nudge(-1, 30))
+      if (is(e, 'NextTrack')) return (stop(), playNext())
+      if (is(e, 'PrevTrack')) return (stop(), playPrev())
+      if (is(e, 'Stop')) return (stop(), back())
       if (is(e, 'Back')) {
         stop()
         if (countdown !== null) setAutoCancelled(true)
@@ -303,9 +319,9 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
       }
       stop()
       if (is(e, 'Enter')) {
-        if (seekRef.current !== null) commitSeek()
+        if (seekRef.current !== null) commitSeek(seekRef.current)
         else if (countdown !== null) playNext()
-        else if (inIntro) skipIntro()
+        else if (skipTo !== null) skipIntro(skipTo)
         else {
           togglePlay()
           showControls()
@@ -316,7 +332,7 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [active, controls, panel, inIntro, countdown, togglePlay, nudge, commitSeek, cancelSeek, showControls, skipIntro, playNext, playPrev, back])
+  }, [active, controls, panel, skipTo, countdown, togglePlay, nudge, commitSeek, cancelSeek, showControls, skipIntro, playNext, playPrev, back])
 
   const cue = useMemo(() => cueAt(cues, time), [cues, time])
   const title = stream.data ? nameOf(stream.data.info) : ''
@@ -331,7 +347,7 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
         <video
           ref={videoRef}
           className="video"
-          onTimeUpdate={onTime}
+          onTimeUpdate={(e) => onTime(e.currentTarget)}
           onDurationChange={(e) => setDuration(e.currentTarget.duration)}
           onPlay={() => {
             setPaused(false)
@@ -362,11 +378,7 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
         {error && <p className="error center">خطای پخش: {error}</p>}
 
         {!controls && inIntro && countdown === null && <div className="prompt">OK: رد کردن تیتراژ</div>}
-        {countdown !== null && (
-          <div className="prompt">
-            قسمت بعد تا {countdown} ثانیه دیگر · OK: پخش · بازگشت: لغو
-          </div>
-        )}
+        {countdown !== null && <div className="prompt">قسمت بعد تا {countdown} ثانیه دیگر · OK: پخش · بازگشت: لغو</div>}
         {!controls && (peek || seekTo !== null) && (
           <div className="peek">
             <Timeline time={shown} duration={duration} pct={pct} />
@@ -375,7 +387,9 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
 
         {controls && paused && !buffering && (
           <div className="center-state" aria-hidden>
-            <svg viewBox="0 0 24 24" width="96" height="96" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+            <svg viewBox="0 0 24 24" width="96" height="96" fill="currentColor">
+              <path d="M8 5v14l11-7z" />
+            </svg>
           </div>
         )}
         {controls && (
@@ -390,12 +404,12 @@ export function Player({ id, fileId, active }: { id: number; fileId?: number; ac
                 duration={duration}
                 pct={pct}
                 paused={paused}
-                onPress={() => (seekRef.current !== null ? commitSeek() : countdown !== null ? playNext() : togglePlay())}
+                onPress={() => (seekRef.current !== null ? commitSeek(seekRef.current) : countdown !== null ? playNext() : togglePlay())}
               />
               {panel === 'main' && (
                 <div className="osd-actions options">
-                  {inIntro && (
-                    <Button onPress={skipIntro}>
+                  {skipTo !== null && (
+                    <Button onPress={() => skipIntro(skipTo)}>
                       <Icon d="M5 4l10 8-10 8zM19 5v14" />
                       رد کردن تیتراژ
                     </Button>
@@ -515,7 +529,7 @@ function Timeline({ time, duration, pct, focused, paused }: { time: number; dura
 // Focusable timeline in the controls, Netflix style: OK plays or pauses (or lands a pending
 // seek), and the player's key handler scrubs it with Left/Right.
 function SeekBar({ onPress, ...props }: { time: number; duration: number; pct: number; paused: boolean; onPress: () => void }) {
-  const { ref, focused } = useFocusable({ focusKey: 'pl-seek', onEnterPress: onPress })
+  const { ref, focused } = useFocusable<object, HTMLDivElement>({ focusKey: 'pl-seek', onEnterPress: onPress })
   return (
     <div ref={ref}>
       <Timeline {...props} focused={focused} />

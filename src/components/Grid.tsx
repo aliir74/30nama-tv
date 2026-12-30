@@ -5,7 +5,16 @@ import type { Page, Title } from '../api/types'
 import { Card } from './Row'
 
 // A paged poster grid. The next page loads when focus reaches the last row.
-export function Grid({ queryKey, fetchPage, onOpen, columns = 6, focusKey, empty = 'چیزی پیدا نشد', enabled = true, autoFocus = false }: {
+export function Grid({
+  queryKey,
+  fetchPage,
+  onOpen,
+  columns = 6,
+  focusKey,
+  empty = 'چیزی پیدا نشد',
+  enabled = true,
+  autoFocus = false,
+}: {
   queryKey: QueryKey
   fetchPage: (page: number) => Promise<Page>
   onOpen: (t: Title) => void
@@ -24,7 +33,7 @@ export function Grid({ queryKey, fetchPage, onOpen, columns = 6, focusKey, empty
     staleTime: 5 * 60_000,
     enabled,
   })
-  const { ref, focusKey: key } = useFocusable({ focusKey, saveLastFocusedChild: true })
+  const { ref, focusKey: key } = useFocusable<object, HTMLDivElement>({ focusKey, saveLastFocusedChild: true })
   const items = query.data?.pages.flatMap((p) => p.posts) ?? []
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
   const loaded = items.length > 0

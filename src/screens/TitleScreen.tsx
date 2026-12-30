@@ -2,13 +2,12 @@ import { FocusContext, useFocusable } from '@noriginmedia/norigin-spatial-naviga
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { api } from '../api/endpoints'
+import { streamQuery } from '../api/queries'
 import { coverOf, isLatin, nameOf, posterOf, type MyLists, type Person, type StreamItem } from '../api/types'
 import { Button } from '../components/Button'
 import { Screen } from '../components/Screen'
 import { log } from '../lib/log'
-import { useStack } from '../nav/stack'
-
-export const streamQuery = (id: number) => ({ queryKey: ['stream', id], queryFn: () => api.stream(id), staleTime: 10 * 60_000 })
+import { useStack } from '../nav/useStack'
 
 export function TitleScreen({ id, active }: { id: number; active: boolean }) {
   const { push } = useStack()
@@ -46,7 +45,7 @@ export function TitleScreen({ id, active }: { id: number; active: boolean }) {
     api
       .toggleList(g, id)
       .then((r) => log(`list ${g}`, r.success, r.msg))
-      .catch((e) => log(`list ${g}`, false, e))
+      .catch((e: unknown) => log(`list ${g}`, false, e))
       .finally(() => {
         qc.invalidateQueries({ queryKey: ['mylists'] })
         qc.invalidateQueries({ queryKey: ['mylist', g] })
@@ -67,7 +66,12 @@ export function TitleScreen({ id, active }: { id: number; active: boolean }) {
             <h1 className={isLatin(nameOf(t)) ? 'latin' : ''}>{nameOf(t)}</h1>
             {t.title.local && <h3 className="en latin">{t.title.english}</h3>}
             <div className="meta">
-              {!!t.info.year && <span>{t.info.year}{t.info.year_end ? `–${t.info.year_end}` : ''}</span>}
+              {!!t.info.year && (
+                <span>
+                  {t.info.year}
+                  {t.info.year_end ? `–${t.info.year_end}` : ''}
+                </span>
+              )}
               {!!t.info.time?.default && <span>{t.info.time.default} دقیقه</span>}
               {t.info.age && <span>{t.info.age}</span>}
               {!!t.score?.imdb?.score && <span className="imdb">IMDb {t.score.imdb.score}</span>}
@@ -77,7 +81,9 @@ export function TitleScreen({ id, active }: { id: number; active: boolean }) {
             {genres && <div className="genres">{genres}</div>}
             <p className="plot">{t.plot?.local || t.plot?.english}</p>
             {t.air?.next_episode_date?.j && (
-              <p className="air">{t.air.next_episode_caption}: {t.air.next_episode_date.j}</p>
+              <p className="air">
+                {t.air.next_episode_caption}: {t.air.next_episode_date.j}
+              </p>
             )}
             <div className="actions">
               {canStream ? (
@@ -112,28 +118,26 @@ export function TitleScreen({ id, active }: { id: number; active: boolean }) {
             )}
           </div>
         </div>
-        {seasons.size > 0 && (
-          <Episodes
-            seasons={seasons}
-            season={currentSeason}
-            onSeason={setSeason}
-            currentFile={resume?.file_id}
-            onPlay={play}
-          />
-        )}
+        {seasons.size > 0 && <Episodes seasons={seasons} season={currentSeason} onSeason={setSeason} currentFile={resume?.file_id} onPlay={play} />}
       </div>
     </Screen>
   )
 }
 
-function Episodes({ seasons, season, onSeason, currentFile, onPlay }: {
+function Episodes({
+  seasons,
+  season,
+  onSeason,
+  currentFile,
+  onPlay,
+}: {
   seasons: Map<number, StreamItem[]>
   season: number
   onSeason: (s: number) => void
   currentFile?: number
   onPlay: (fileId: number) => void
 }) {
-  const { ref, focusKey } = useFocusable({ saveLastFocusedChild: true })
+  const { ref, focusKey } = useFocusable<object, HTMLElement>({ saveLastFocusedChild: true })
   return (
     <FocusContext.Provider value={focusKey}>
       <section ref={ref} className="episodes">
@@ -155,7 +159,7 @@ function Episodes({ seasons, season, onSeason, currentFile, onPlay }: {
 }
 
 function Episode({ item, current, onPlay }: { item: StreamItem; current: boolean; onPlay: (fileId: number) => void }) {
-  const { ref, focused } = useFocusable({
+  const { ref, focused } = useFocusable<object, HTMLDivElement>({
     onEnterPress: () => onPlay(item.info.file_id),
     onFocus: () => ref.current?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }),
   })

@@ -32,7 +32,17 @@ export const isTizen = () => typeof window.tizen !== 'undefined'
 export function registerTvKeys() {
   const input = window.tizen?.tvinputdevice
   if (!input) return
-  for (const name of ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind', 'MediaTrackNext', 'MediaTrackPrevious', 'ColorF0Red']) {
+  for (const name of [
+    'MediaPlayPause',
+    'MediaPlay',
+    'MediaPause',
+    'MediaStop',
+    'MediaFastForward',
+    'MediaRewind',
+    'MediaTrackNext',
+    'MediaTrackPrevious',
+    'ColorF0Red',
+  ]) {
     try {
       input.registerKey(name)
     } catch {

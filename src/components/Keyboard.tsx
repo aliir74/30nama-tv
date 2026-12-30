@@ -27,7 +27,7 @@ const LAYOUTS: Record<Layout, string[][]> = {
 // so search never opens it.
 export function Keyboard({ value, onChange, focusKey }: { value: string; onChange: (v: string) => void; focusKey: string }) {
   const [layout, setLayout] = useState<Layout>('fa')
-  const { ref, focusKey: key } = useFocusable({ focusKey, saveLastFocusedChild: true })
+  const { ref, focusKey: key } = useFocusable<object, HTMLDivElement>({ focusKey, saveLastFocusedChild: true })
   const type = (c: string) => onChange(value + c)
 
   return (
@@ -36,7 +36,13 @@ export function Keyboard({ value, onChange, focusKey }: { value: string; onChang
         {LAYOUTS[layout].map((row, r) => (
           <div key={`${layout}-${r}`} className="kb-row">
             {row.map((c, i) => (
-              <Key key={c} focusKey={r === 0 && i === 0 ? `${focusKey}-first` : undefined} label={c === '‌' ? 'نیم‌فاصله' : c} wide={c === '‌'} onPress={() => type(c)} />
+              <Key
+                key={c}
+                focusKey={r === 0 && i === 0 ? `${focusKey}-first` : undefined}
+                label={c === '‌' ? 'نیم‌فاصله' : c}
+                wide={c === '‌'}
+                onPress={() => type(c)}
+              />
             ))}
           </div>
         ))}
@@ -53,7 +59,7 @@ export function Keyboard({ value, onChange, focusKey }: { value: string; onChang
 }
 
 function Key({ label, onPress, wide, focusKey }: { label: string; onPress: () => void; wide?: boolean; focusKey?: string }) {
-  const { ref, focused } = useFocusable({ focusKey, onEnterPress: onPress })
+  const { ref, focused } = useFocusable<object, HTMLDivElement>({ focusKey, onEnterPress: onPress })
   return (
     <div ref={ref} className={`key ${wide ? 'wide' : ''} ${focused ? 'focused' : ''} ${/^[\x20-\x7e]+$/.test(label) ? 'latin' : ''}`} onClick={onPress}>
       {label}

@@ -70,9 +70,7 @@ export function Login({ onLoggedIn }: { onLoggedIn: () => void }) {
             کد جدید
           </Button>
         </div>
-        <div className="login-qr">
-          {state.kind === 'code' ? <img src={state.image} alt="" /> : <div className="spinner" />}
-        </div>
+        <div className="login-qr">{state.kind === 'code' ? <img src={state.image} alt="" /> : <div className="spinner" />}</div>
       </div>
     </Screen>
   )

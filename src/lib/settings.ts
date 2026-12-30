@@ -17,8 +17,8 @@ const defaults: Settings = { subLang: 'fa', subSize: 'm', audio: '2', quality: 0
 function load(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || '{}') as Partial<Settings>
-    const legacySub = localStorage.getItem(LEGACY_SUB_KEY) as Settings['subLang'] | null
-    return { ...defaults, ...(legacySub ? { subLang: legacySub } : {}), ...saved }
+    const legacySub = localStorage.getItem(LEGACY_SUB_KEY)
+    return { ...defaults, ...(legacySub === 'fa' || legacySub === 'en' || legacySub === 'off' ? { subLang: legacySub } : {}), ...saved }
   } catch {
     return defaults
   }

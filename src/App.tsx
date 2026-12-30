@@ -5,7 +5,8 @@ import { ApiError, session } from './api/client'
 import { api } from './api/endpoints'
 import { log, logStore } from './lib/log'
 import { blockNativeArrowScroll, is, registerTvKeys } from './lib/tv'
-import { StackProvider, type Route } from './nav/stack'
+import { StackProvider } from './nav/stack'
+import type { Route } from './nav/useStack'
 import { Player } from './player/Player'
 import { Browse } from './screens/Browse'
 import { Filters } from './screens/Filters'
@@ -74,20 +75,21 @@ export default function App() {
   )
 }
 
+const isUnauthorized = (e: unknown) => e instanceof ApiError && e.kind === 'unauthorized'
+
 function Gate() {
   const qc = useQueryClient()
   const [hasToken, setHasToken] = useState(() => !!session.get())
   const user = useQuery({ queryKey: ['user'], queryFn: api.user, enabled: hasToken, staleTime: 60 * 60_000, retry: 0 })
+
+  if (hasToken && isUnauthorized(user.error)) setHasToken(false)
 
   useEffect(() => {
     if (user.isSuccess) log('user', true, `${user.data.user_name} · ${user.data.user_type} · ${user.data.user_expire?.days ?? '?'}d`)
     if (user.isError) {
       log('user', false, user.error)
       // An expired or revoked session sends the viewer back to the QR screen.
-      if (user.error instanceof ApiError && user.error.kind === 'unauthorized') {
-        session.clear()
-        setHasToken(false)
-      }
+      if (isUnauthorized(user.error)) session.clear()
     }
   }, [user.isSuccess, user.isError, user.data, user.error])
 
@@ -97,13 +99,10 @@ function Gate() {
   }, [qc])
 
   if (!hasToken) return <Login onLoggedIn={onLoggedIn} />
-  if (user.isError && !(user.error instanceof ApiError && user.error.kind === 'unauthorized'))
-    return <p className="error center">{(user.error as Error).message}</p>
+  if (user.isError) return <p className="error center">{(user.error as Error).message}</p>
   if (!user.data) return <div className="spinner center" />
 
-  return (
-    <StackProvider root={ROOT} render={renderRoute} />
-  )
+  return <StackProvider root={ROOT} render={renderRoute} />
 }
 
 function DebugLog() {
@@ -111,7 +110,7 @@ function DebugLog() {
   const lines = useSyncExternalStore(logStore.subscribe, logStore.snapshot)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (is(e, 'Red') && (e.target as HTMLElement)?.tagName !== 'INPUT') setOpen((o) => !o)
+      if (is(e, 'Red') && !(e.target instanceof HTMLInputElement)) setOpen((o) => !o)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

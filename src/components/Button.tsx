@@ -1,7 +1,14 @@
 import { useFocusable } from '@noriginmedia/norigin-spatial-navigation'
 import type { ReactNode } from 'react'
 
-export function Button({ children, onPress, onFocus, focusKey, variant = 'ghost', className = '' }: {
+export function Button({
+  children,
+  onPress,
+  onFocus,
+  focusKey,
+  variant = 'ghost',
+  className = '',
+}: {
   children: ReactNode
   onPress: () => void
   // Replaces the default scroll-into-view when a screen needs its own scroll position.
@@ -10,7 +17,7 @@ export function Button({ children, onPress, onFocus, focusKey, variant = 'ghost'
   variant?: 'primary' | 'ghost'
   className?: string
 }) {
-  const { ref, focused } = useFocusable({
+  const { ref, focused } = useFocusable<object, HTMLDivElement>({
     focusKey,
     onEnterPress: onPress,
     // Pages clip overflow, so a focused button brings itself on screen.
